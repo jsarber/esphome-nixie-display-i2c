@@ -21,7 +21,7 @@ class NixieDisplayI2C : public PollingComponent, public i2c::I2CDevice {
     auto err = this->write(test_cmd, 2);
     if (err != i2c::ERROR_OK) {
       ESP_LOGE("nixie_display_i2c", "Failed to communicate with device at address 0x%02X, error: %d", this->get_i2c_address(), err);
-      this->mark_failed();
+      this->status_set_warning();
       return;
     }
     ESP_LOGCONFIG("nixie_display_i2c", "Device found at address 0x%02X", this->get_i2c_address());
@@ -50,11 +50,12 @@ class NixieDisplayI2C : public PollingComponent, public i2c::I2CDevice {
       if (send_state()) {
         this->dirty_ = false;
         consecutive_failures_ = 0;
+        this->status_clear_warning();
       } else {
         consecutive_failures_++;
         if (consecutive_failures_ >= MAX_CONSECUTIVE_FAILURES) {
           ESP_LOGE("nixie_display_i2c", "Device stopped responding after %d failures, marking unavailable", consecutive_failures_);
-          this->mark_failed();
+          this->status_set_warning();
         }
       }
     }
